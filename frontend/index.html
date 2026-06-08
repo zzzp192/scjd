@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生产进度智能管理系统</title>
+    <!-- Google Fonts for Modern Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Chart.js for sleek charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+    <div class="glass-bg"></div>
+    
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+        <div class="logo-area">
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+            </svg>
+            <h1>生产进度智能管理系统</h1>
+        </div>
+        <nav class="nav-tabs">
+            <button class="tab-btn active" id="tab-btn-dashboard" onclick="switchTab('dashboard')">
+                <span class="icon">📊</span> 看板仪表盘
+            </button>
+            <button class="tab-btn" id="tab-btn-orders" onclick="switchTab('orders')">
+                <span class="icon">📋</span> 订单计划管理
+            </button>
+            <button class="tab-btn" id="tab-btn-logs" onclick="switchTab('logs')">
+                <span class="icon">✍️</span> 生产日报登记
+            </button>
+        </nav>
+        <div class="header-status">
+            <button class="theme-toggle-btn" id="scroll-toggle" onclick="toggleAutoScroll()" title="自动切屏轮播">📺</button>
+            <button class="theme-toggle-btn" id="theme-toggle" onclick="toggleTheme()" title="切换主题">🌙</button>
+            <div class="status-indicator">
+                <span class="pulse-dot"></span>
+                <span id="sync-status">系统连接正常</span>
+            </div>
+            <div class="clock" id="current-time">12:00:00</div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        
+        <!-- Tab 1: Dashboard View -->
+        <section id="view-dashboard" class="tab-view active">
+            <!-- KPI Metric Cards Grid -->
+            <div class="kpi-grid">
+                <div class="kpi-card glass">
+                    <div class="kpi-info">
+                        <h3>订单总量</h3>
+                        <div class="value" id="kpi-total-orders">-</div>
+                        <p class="subtitle"><span id="kpi-completed-orders">-</span> 已完成 | <span id="kpi-ongoing-orders">-</span> 进行中</p>
+                    </div>
+                    <div class="kpi-icon">📁</div>
+                </div>
+                <div class="kpi-card glass warning" id="kpi-delay-card">
+                    <div class="kpi-info">
+                        <h3>延期警报</h3>
+                        <div class="value" id="kpi-delayed-orders">-</div>
+                        <p class="subtitle">需立即跟进调整</p>
+                    </div>
+                    <div class="kpi-icon">⚠️</div>
+                </div>
+                <div class="kpi-card glass highlight">
+                    <div class="kpi-info">
+                        <h3>今日产量</h3>
+                        <div class="value" id="kpi-today-volume">-</div>
+                        <p class="subtitle">今日累计划件完工量</p>
+                    </div>
+                    <div class="kpi-icon">⚡</div>
+                </div>
+                <div class="kpi-card glass success">
+                    <div class="kpi-info">
+                        <h3>当月总产量</h3>
+                        <div class="value" id="kpi-month-volume">-</div>
+                        <p class="subtitle">本月累计完工产品</p>
+                    </div>
+                    <div class="kpi-icon">🏆</div>
+                </div>
+            </div>
+
+            <!-- Dashboard Charts -->
+            <div class="dashboard-grid">
+                <!-- Chart 1 -->
+                <div class="chart-container glass">
+                    <h2>工序完成率统计 (7大核心工序)</h2>
+                    <div class="canvas-wrapper">
+                        <canvas id="chart-process-completion"></canvas>
+                    </div>
+                </div>
+                <!-- Chart 2 -->
+                <div class="chart-container glass">
+                    <h2>本月员工产量排行榜 (TOP 8)</h2>
+                    <div class="canvas-wrapper">
+                        <canvas id="chart-personnel-load"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gantt Chart Timeline Module -->
+            <div class="gantt-section glass">
+                <div class="gantt-header">
+                    <h2>📊 生产订单进度甘特图 (核心里程碑对比)</h2>
+                    <div class="gantt-controls">
+                        <div class="gantt-legend">
+                            <span class="legend-item"><span class="legend-color plan"></span> 计划进度</span>
+                            <span class="legend-item"><span class="legend-color actual"></span> 实际进度</span>
+                            <span class="legend-item"><span class="legend-color delayed"></span> 进度逾期</span>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" id="gantt-search" placeholder="输入订单号/规格型号搜索..." oninput="renderGanttChart()">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Timeline Grid Wrapper -->
+                <div class="gantt-wrapper">
+                    <div class="gantt-timeline-header" id="gantt-timeline-dates">
+                        <!-- Dates headers will be dynamically inserted here -->
+                    </div>
+                    <div class="gantt-rows-container" id="gantt-rows">
+                        <!-- Gantt rows will be dynamically inserted here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Daily Logs Table -->
+            <div class="recent-logs-section glass">
+                <h2>✍️ 生产最新动态 (最近日报记录)</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>客户</th>
+                            <th>订单号</th>
+                            <th>规格型号</th>
+                            <th>工序</th>
+                            <th>负责人</th>
+                            <th>完成数量</th>
+                            <th>备注</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent-logs-list">
+                        <tr><td colspan="8" class="text-center">加载数据中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 2: Orders Plan View -->
+        <section id="view-orders" class="tab-view">
+            <div class="action-bar glass">
+                <div class="filter-group">
+                    <input type="text" id="order-search" placeholder="搜索订单/客户/规格..." oninput="loadOrdersList()">
+                    <select id="order-status-filter" onchange="loadOrdersList()">
+                        <option value="">所有状态</option>
+                        <option value="进行中">进行中</option>
+                        <option value="未开始">未开始</option>
+                        <option value="已完成">已完成</option>
+                    </select>
+                </div>
+                <button class="action-btn primary" onclick="openOrderModal(null)">
+                    <span>+</span> 新建生产订单
+                </button>
+            </div>
+
+            <div class="table-container glass">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>序号</th>
+                            <th>订单号</th>
+                            <th>客户</th>
+                            <th>规格型号</th>
+                            <th>数量</th>
+                            <th>下单日期</th>
+                            <th>交付日期</th>
+                            <th>周期(天)</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-list">
+                        <!-- Filled dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 3: Daily Logging View -->
+        <section id="view-logs" class="tab-view">
+            <div class="logs-layout">
+                <!-- Left: Daily log registration Form -->
+                <div class="log-form-container glass">
+                    <h2>📝 每日工序登记</h2>
+                    <form id="daily-log-form" onsubmit="submitDailyLog(event)">
+                        <input type="hidden" id="log-id">
+                        
+                        <div class="form-group">
+                            <label for="log-date">登记日期</label>
+                            <input type="date" id="log-date" required>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="log-order-no">订单号</label>
+                                <input type="number" id="log-order-no" placeholder="例如: 100" required onchange="onLogOrderChange()">
+                            </div>
+                            <div class="form-group">
+                                <label for="log-customer">客户代码</label>
+                                <input type="text" id="log-customer" placeholder="自动填充" readonly>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="log-product-code">规格型号 / 产品编号</label>
+                            <input type="text" id="log-product-code" placeholder="输入规格型号，如: TF021-1S18230" required onchange="onLogProductChange()">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="log-process">生产工序</label>
+                            <select id="log-process" required onchange="onLogProcessChange()">
+                                <option value="">-- 选择工序 --</option>
+                            </select>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="log-qty">完工数量</label>
+                                <input type="number" id="log-qty" min="1" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="log-pic">工序负责人</label>
+                                <input type="text" id="log-pic" placeholder="自动填充" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="log-remark">备注</label>
+                            <input type="text" id="log-remark" placeholder="填写生产异常或特别说明">
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn secondary" onclick="resetLogForm()">清空</button>
+                            <button type="submit" class="btn primary" id="btn-submit-log">提交保存</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Right: Historical Logs Table -->
+                <div class="logs-history-container glass">
+                    <div class="history-header">
+                        <h2>📋 历史日报记录</h2>
+                        <div class="search-box">
+                            <input type="text" id="log-search" placeholder="搜索记录..." oninput="loadLogsList()">
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>日期</th>
+                                    <th>订单号</th>
+                                    <th>规格型号</th>
+                                    <th>工序</th>
+                                    <th>完工数</th>
+                                    <th>负责人</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-history-list">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal for New/Edit Order -->
+    <div class="modal-backdrop" id="order-modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h2 id="modal-title">编辑生产订单</h2>
+                <button class="close-btn" onclick="closeOrderModal()">×</button>
+            </div>
+            
+            <div class="modal-tabs">
+                <button class="modal-tabactive" id="modal-tab-basic" onclick="switchModalTab('basic')">基本信息</button>
+                <button id="modal-tab-processes" onclick="switchModalTab('processes')">工序计划与实际</button>
+            </div>
+            
+            <form id="order-form" onsubmit="submitOrder(event)">
+                <input type="hidden" id="order-excel-row">
+                
+                <!-- Modal Tab 1: Basic Info -->
+                <div id="modal-view-basic" class="modal-tab-view active">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="order-no-val">订单号</label>
+                            <input type="number" id="order-no-val" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="order-customer">客户代码</label>
+                            <input type="text" id="order-customer" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="order-spec">规格型号</label>
+                        <input type="text" id="order-spec" required placeholder="如: TF021-1S18230">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="order-qty">下单数量</label>
+                            <input type="number" id="order-qty" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="order-status">订单状态</label>
+                            <select id="order-status">
+                                <option value="未开始">未开始</option>
+                                <option value="进行中">进行中</option>
+                                <option value="已完成">已完成</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="order-date-val">下单日期</label>
+                            <input type="date" id="order-date-val" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="order-delivery-val">交付日期</label>
+                            <input type="date" id="order-delivery-val" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Tab 2: Processes Timeline Planning -->
+                <div id="modal-view-processes" class="modal-tab-view">
+                    <div class="process-schedule-table">
+                        <div class="table-header-row">
+                            <div class="cell header">工序</div>
+                            <div class="cell header">计划开始</div>
+                            <div class="cell header">计划结束</div>
+                            <div class="cell header">实际开始</div>
+                            <div class="cell header">实际结束</div>
+                        </div>
+                        <!-- 7 Processes Rows -->
+                        <div id="modal-processes-rows-container">
+                            <!-- Injected dynamically for the 7 processes -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn secondary" onclick="closeOrderModal()">取消</button>
+                    <button type="submit" class="btn primary">保存数据</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Background Notification Panel -->
+    <div id="notification-toast" class="toast-message"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

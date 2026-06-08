@@ -1,0 +1,17 @@
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints
+
+# Excel temporary and lock files
+~$*.xlsx
+~$*.xls
+*.xlsx.tmp
+
+# IDE / System
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
