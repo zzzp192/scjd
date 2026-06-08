@@ -571,8 +571,9 @@ body {
 }
 
 .gantt-wrapper {
-    overflow: auto;
-    max-height: 520px;
+    overflow-x: auto;
+    overflow-y: visible;
+    max-height: none;
     border-radius: 8px;
     border: 1px solid var(--border-color);
     background: rgba(0, 0, 0, 0.15);
@@ -582,9 +583,10 @@ body {
     display: flex;
     border-bottom: 1px solid var(--border-color);
     background: var(--bg-dark);
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 20;
+    width: max-content;
+    min-width: 100%;
 }
 
 .gantt-col-name {
@@ -638,6 +640,8 @@ body {
 .gantt-row {
     display: flex;
     border-bottom: 1px solid var(--border-color);
+    width: max-content;
+    min-width: 100%;
 }
 
 .gantt-order-header {
@@ -697,6 +701,8 @@ body {
 .gantt-subrow {
     display: flex;
     border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    width: max-content;
+    min-width: 100%;
 }
 
 .gantt-proc-title {

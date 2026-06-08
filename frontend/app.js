@@ -31,6 +31,7 @@ window.addEventListener("DOMContentLoaded", () => {
     }
     startClock();
     initApp();
+    window.addEventListener("scroll", handleGanttHeaderSticky);
 });
 
 // Auto scroll screen switcher
@@ -537,6 +538,7 @@ function renderGanttChart() {
 
         rowsContainer.appendChild(subRowsWrapper);
     });
+    handleGanttHeaderSticky();
 }
 
 // --- TAB 2: ORDERS MANAGEMENT ---
@@ -920,3 +922,23 @@ async function submitOrder(event) {
 String.prototype.strip = function() {
     return this.replace(/^\s+|\s+$/g, '');
 };
+
+// Keep Gantt header sticky vertically relative to viewport
+function handleGanttHeaderSticky() {
+    if (activeTab !== "dashboard") return;
+    const header = document.getElementById("gantt-timeline-dates");
+    if (!header) return;
+    const wrapper = header.parentElement;
+    if (!wrapper) return;
+    const rect = wrapper.getBoundingClientRect();
+    const appHeaderHeight = 72; // height of app-header
+    
+    if (rect.top < appHeaderHeight) {
+        const maxOffset = rect.height - header.offsetHeight;
+        let offset = appHeaderHeight - rect.top;
+        if (offset > maxOffset) offset = maxOffset;
+        header.style.transform = `translateY(${offset}px)`;
+    } else {
+        header.style.transform = "translateY(0)";
+    }
+}
